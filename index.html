@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>부설고 알리미 v2.0</title>
+    <title>부설고 알리미 v2.1</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -21,7 +21,7 @@
     <header class="bg-indigo-600 text-white shadow-md sticky top-0 z-40">
         <div class="max-w-3xl mx-auto px-4 py-3 flex justify-between items-center">
             <h1 class="text-xl font-bold flex items-center gap-2">
-                <i class="fa-solid fa-bullhorn"></i> 부설고 알리미 <span class="text-xs font-normal bg-indigo-500 px-2 py-0.5 rounded">v2.0</span>
+                <i class="fa-solid fa-bullhorn"></i> 부설고 알리미 <span class="text-xs font-normal bg-indigo-500 px-2 py-0.5 rounded">v2.1</span>
             </h1>
             <div id="auth-section" class="flex items-center gap-2"></div>
         </div>
@@ -35,9 +35,10 @@
             </div>
             <h2 class="text-xl font-bold mb-2">학교 계정 로그인이 필요합니다</h2>
             <p class="text-slate-500 mb-6 text-sm">부설고등학교 계정(<b>@buseol.kr</b>)으로 로그인 후 공지사항을 확인하세요.</p>
-            <button id="btn-login" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-2.5 rounded-lg transition-all shadow-md inline-flex items-center gap-2">
-                <i class="fa-brands fa-google"></i> Google 계정으로 로그인
+            <button id="btn-login" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-2.5 rounded-lg transition-all shadow-md inline-flex items-center gap-2 cursor-pointer">
+                <i class="fa-brands fa-google"></i> <span id="btn-login-text">Google 계정으로 로그인</span>
             </button>
+            <p id="login-status-msg" class="text-xs text-indigo-600 font-medium mt-3 min-h-[1rem]"></p>
         </div>
 
         <!-- 메인 콘텐츠 (로그인 시 표시) -->
@@ -46,4 +47,363 @@
             <div class="bg-white p-4 rounded-xl shadow-sm flex flex-col sm:flex-row justify-between items-center gap-3">
                 <div class="relative w-full sm:w-72">
                     <input type="text" id="search-input" placeholder="제목, 내용, 작성자 검색..." class="w-full pl-9 pr-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                    <span id="role-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">학생 모드</span>
+                    <button id="btn-switch-role" class="text-xs bg-slate-800 text-white px-3 py-1.5 rounded-lg hover:bg-slate-700 transition">
+                        교직원 모드로 변경
+                    </button>
+                </div>
+            </div>
+
+            <!-- ★ 카테고리 필터 버튼 영역 ★ -->
+            <div class="bg-white p-3 rounded-xl shadow-sm border border-indigo-100">
+                <div class="text-xs font-bold text-slate-400 mb-2 px-1">공지 카테고리 필터</div>
+                <div class="flex gap-2 overflow-x-auto pb-1">
+                    <button class="category-btn active border border-indigo-600 text-indigo-600 px-4 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap" data-category="ALL">📌 전체보기</button>
+                    <button class="category-btn bg-slate-100 text-slate-600 hover:bg-indigo-50 px-4 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap" data-category="1학년">1학년 공지</button>
+                    <button class="category-btn bg-slate-100 text-slate-600 hover:bg-indigo-50 px-4 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap" data-category="2학년">2학년 공지</button>
+                    <button class="category-btn bg-slate-100 text-slate-600 hover:bg-indigo-50 px-4 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap" data-category="3학년">3학년 공지</button>
+                    <button class="category-btn bg-slate-100 text-slate-600 hover:bg-indigo-50 px-4 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap" data-category="분실물">🔍 분실물 게시판</button>
+                </div>
+            </div>
+
+            <!-- ★ 공지사항 작성 폼 (카테고리 선택 포함) ★ -->
+            <div id="notice-form-card" class="bg-white p-5 rounded-xl shadow-sm space-y-3 border border-slate-200">
+                <div class="flex justify-between items-center border-b pb-2">
+                    <h3 class="font-bold text-slate-700 flex items-center gap-2 text-sm">
+                        <i class="fa-solid fa-pen-to-square text-indigo-600"></i> 새 공지사항 작성
+                    </h3>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-500 font-bold">카테고리:</span>
+                        <select id="notice-category-select" class="border-2 border-indigo-500 rounded-lg text-xs p-1.5 bg-indigo-50 font-bold text-indigo-700 focus:ring-2 focus:ring-indigo-500">
+                            <option value="1학년">1학년</option>
+                            <option value="2학년">2학년</option>
+                            <option value="3학년">3학년</option>
+                            <option value="분실물">분실물</option>
+                        </select>
+                    </div>
+                </div>
+                <input type="text" id="notice-title" placeholder="제목을 입력하세요" class="w-full p-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <textarea id="notice-content" rows="3" placeholder="내용을 작성하세요" class="w-full p-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                
+                <div class="flex justify-between items-center pt-1">
+                    <div id="staff-options" class="hidden flex items-center gap-2">
+                        <label class="flex items-center gap-1.5 text-xs text-red-600 font-bold cursor-pointer">
+                            <input type="checkbox" id="is-important" class="rounded text-red-600 focus:ring-red-500">
+                            <i class="fa-solid fa-circle-exclamation"></i> [필독/중요] 공지로 등록
+                        </label>
+                    </div>
+                    <div class="text-xs text-slate-400" id="form-author-info"></div>
+                    <button id="btn-submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg text-sm font-semibold transition shadow-sm">
+                        공지 등록
+                    </button>
+                </div>
+            </div>
+
+            <!-- 공지 목록 -->
+            <div id="notice-list" class="space-y-4"></div>
+        </div>
+    </main>
+
+    <!-- 교직원 비밀번호 인증 모달 -->
+    <div id="pin-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white p-6 rounded-xl shadow-xl max-w-sm w-full space-y-4">
+            <h3 class="font-bold text-slate-800 text-lg">교직원 인증</h3>
+            <p class="text-xs text-slate-500">교직원 모드로 전환하려면 비밀번호 4자리를 입력하세요.</p>
+            <input type="password" id="pin-input" maxlength="4" placeholder="비밀번호 입력" class="w-full text-center tracking-widest text-2xl p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <div class="flex gap-2">
+                <button id="btn-pin-cancel" class="w-1/2 py-2 bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold">취소</button>
+                <button id="btn-pin-submit" class="w-1/2 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK 및 스크립트 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCJPuGeyVJ7AdZvfIhCwM_MCFsl7Dnp35c",
+            authDomain: "bs-nt-af44b.firebaseapp.com",
+            projectId: "bs-nt-af44b",
+            storageBucket: "bs-nt-af44b.firebasestorage.app",
+            messagingSenderId: "479785428425",
+            appId: "1:479785428425:web:d632dfc81582ca85e6f418",
+            measurementId: "G-G8FX36195B"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ hd: 'buseol.kr', prompt: 'select_account' });
+
+        let currentUser = null;
+        let isStaff = false;
+        let allNotices = [];
+        let currentCategory = 'ALL';
+
+        const loginNotice = document.getElementById('login-notice');
+        const mainContent = document.getElementById('main-content');
+        const authSection = document.getElementById('auth-section');
+        const roleBadge = document.getElementById('role-badge');
+        const btnSwitchRole = document.getElementById('btn-switch-role');
+        const staffOptions = document.getElementById('staff-options');
+        const pinModal = document.getElementById('pin-modal');
+        const searchInput = document.getElementById('search-input');
+        const btnLogin = document.getElementById('btn-login');
+        const btnLoginText = document.getElementById('btn-login-text');
+        const statusMsg = document.getElementById('login-status-msg');
+
+        // 리디렉션 로그인 결과 처리
+        getRedirectResult(auth).catch((err) => {
+            console.error("Redirect Error:", err);
+            statusMsg.textContent = "로그인 오류: " + err.code;
+        });
+
+        // 버튼 클릭 시 즉시 시각적 피드백 + 팝업 차단 시 자동 리디렉션 전환
+        btnLogin.addEventListener('click', async () => {
+            btnLogin.disabled = true;
+            btnLoginText.textContent = "구글 로그인 창 여는 중...";
+            statusMsg.textContent = "인증 서버와 연결하고 있습니다...";
+
+            try {
+                await signInWithPopup(auth, provider);
+            } catch (err) {
+                console.error("Login Error:", err);
+                if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+                    statusMsg.textContent = "팝업이 차단되어 전체 화면 로그인으로 전환합니다...";
+                    await signInWithRedirect(auth, provider);
+                } else if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
+                    statusMsg.textContent = "로그인 창이 닫혔습니다. 다시 버튼을 눌러주세요.";
+                } else {
+                    statusMsg.textContent = "에러 코드: " + err.code;
+                    alert("로그인 중 에러가 발생했습니다:\n" + err.message);
+                }
+            } finally {
+                btnLogin.disabled = false;
+                btnLoginText.textContent = "Google 계정으로 로그인";
+            }
+        });
+
+        // 인증 상태 변경 감지
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                if (!user.email.endsWith('@buseol.kr')) {
+                    alert("부설고 학교 계정(@buseol.kr)으로만 접속할 수 있습니다.");
+                    signOut(auth);
+                    return;
+                }
+                currentUser = user;
+                statusMsg.textContent = "";
+                showLoggedInUI();
+                loadNotices();
+            } else {
+                currentUser = null;
+                showLoggedOutUI();
+            }
+        });
+
+        function showLoggedInUI() {
+            loginNotice.classList.add('hidden');
+            mainContent.classList.remove('hidden');
+            authSection.innerHTML = `
+                <span class="text-xs font-medium mr-1 hidden sm:inline">${currentUser.displayName}님</span>
+                <button id="btn-logout" class="text-xs bg-indigo-700 hover:bg-indigo-800 px-3 py-1.5 rounded-lg transition">로그아웃</button>
+            `;
+            document.getElementById('btn-logout').addEventListener('click', () => signOut(auth));
+            document.getElementById('form-author-info').textContent = `작성자: ${currentUser.displayName}`;
+        }
+
+        function showLoggedOutUI() {
+            loginNotice.classList.remove('hidden');
+            mainContent.classList.add('hidden');
+            authSection.innerHTML = '';
+        }
+
+        // 비밀번호(6939) 교직원 인증
+        btnSwitchRole.addEventListener('click', () => {
+            if (isStaff) {
+                isStaff = false;
+                updateRoleUI();
+            } else {
+                pinModal.classList.remove('hidden');
+                document.getElementById('pin-input').focus();
+            }
+        });
+
+        document.getElementById('btn-pin-cancel').addEventListener('click', () => {
+            pinModal.classList.add('hidden');
+            document.getElementById('pin-input').value = '';
+        });
+
+        document.getElementById('btn-pin-submit').addEventListener('click', checkPin);
+        document.getElementById('pin-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkPin();
+        });
+
+        function checkPin() {
+            const pin = document.getElementById('pin-input').value;
+            if (pin === '6939') {
+                isStaff = true;
+                pinModal.classList.add('hidden');
+                document.getElementById('pin-input').value = '';
+                updateRoleUI();
+            } else {
+                alert('비밀번호가 올바르지 않습니다.');
+                document.getElementById('pin-input').value = '';
+            }
+        }
+
+        function updateRoleUI() {
+            if (isStaff) {
+                roleBadge.textContent = '교직원 모드';
+                roleBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700';
+                btnSwitchRole.textContent = '학생 모드로 변경';
+                staffOptions.classList.remove('hidden');
+            } else {
+                roleBadge.textContent = '학생 모드';
+                roleBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700';
+                btnSwitchRole.textContent = '교직원 모드로 변경';
+                staffOptions.classList.hidden = true;
+            }
+            renderNotices();
+        }
+
+        // 카테고리 탭 선택 이벤트
+        document.querySelectorAll('.category-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.category-btn').forEach(b => {
+                    b.classList.remove('active');
+                    b.className = 'category-btn bg-slate-100 text-slate-600 hover:bg-indigo-50 px-4 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap';
+                });
+                const selectedBtn = e.currentTarget;
+                selectedBtn.classList.add('active');
+                currentCategory = selectedBtn.dataset.category;
+                renderNotices();
+            });
+        });
+
+        // 새 공지사항 등록
+        document.getElementById('btn-submit').addEventListener('click', async () => {
+            const title = document.getElementById('notice-title').value.trim();
+            const content = document.getElementById('notice-content').value.trim();
+            const category = document.getElementById('notice-category-select').value;
+            const isImportant = isStaff && document.getElementById('is-important').checked;
+
+            if (!title || !content) {
+                alert('제목과 내용을 모두 입력해주세요.');
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, 'notices'), {
+                    title,
+                    content,
+                    category: category || '1학년',
+                    authorName: currentUser.displayName,
+                    authorUid: currentUser.uid,
+                    authorRole: isStaff ? '교직원' : '학생',
+                    isImportant,
+                    createdAt: serverTimestamp()
+                });
+                document.getElementById('notice-title').value = '';
+                document.getElementById('notice-content').value = '';
+                if (document.getElementById('is-important')) document.getElementById('is-important').checked = false;
+            } catch (err) {
+                alert('공지 등록 실패: ' + err.message);
+            }
+        });
+
+        // 실시간 공지 로딩
+        function loadNotices() {
+            const q = query(collection(db, 'notices'), orderBy('createdAt', 'desc'));
+            onSnapshot(q, (snapshot) => {
+                allNotices = [];
+                snapshot.forEach((doc) => {
+                    allNotices.push({ id: doc.id, ...doc.data() });
+                });
+                renderNotices();
+            });
+        }
+
+        searchInput.addEventListener('input', renderNotices);
+
+        function renderNotices() {
+            const noticeList = document.getElementById('notice-list');
+            const keyword = searchInput.value.toLowerCase().trim();
+
+            noticeList.innerHTML = '';
+
+            const filtered = allNotices.filter(item => {
+                const matchCategory = (currentCategory === 'ALL') || (item.category === currentCategory);
+                const matchKeyword = item.title?.toLowerCase().includes(keyword) ||
+                                     item.content?.toLowerCase().includes(keyword) ||
+                                     item.authorName?.toLowerCase().includes(keyword);
+                return matchCategory && matchKeyword;
+            });
+
+            if (filtered.length === 0) {
+                noticeList.innerHTML = '<div class="bg-white p-8 rounded-xl shadow-sm text-center py-8 text-slate-400 text-sm">해당 카테고리에 등록된 공지가 없거나 검색 결과가 없습니다.</div>';
+                return;
+            }
+
+            filtered.forEach(item => {
+                const isMyPost = currentUser && item.authorUid === currentUser.uid;
+                const canDelete = isStaff || isMyPost;
+
+                let dateStr = '방금 전';
+                if (item.createdAt) {
+                    const date = item.createdAt.toDate();
+                    dateStr = date.toLocaleDateString('ko-KR', {
+                        year: 'numeric', month: '2-digit', day: '2-digit',
+                        hour: '2-digit', minute: '2-digit'
+                    });
+                }
+
+                const card = document.createElement('div');
+                card.className = `bg-white p-5 rounded-xl shadow-sm border-l-4 ${item.isImportant ? 'border-red-500 bg-red-50/30' : 'border-indigo-500'} space-y-2 relative`;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                ${item.isImportant ? '<span class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">필독</span>' : ''}
+                                <span class="bg-indigo-100 text-indigo-700 text-[11px] font-bold px-2 py-0.5 rounded-md border border-indigo-200">
+                                    <i class="fa-solid fa-tag text-[9px] mr-0.5"></i>${item.category || '1학년'}
+                                </span>
+                                <span class="text-xs px-2 py-0.5 rounded-full font-bold ${item.authorRole === '교직원' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">
+                                    ${item.authorRole || '학생'}
+                                </span>
+                                <h4 class="font-bold text-slate-800 text-base">${item.title}</h4>
+                            </div>
+                            <div class="text-xs text-slate-400 flex items-center gap-2">
+                                <span><i class="fa-regular fa-user"></i> ${item.authorName}</span>
+                                <span>•</span>
+                                <span><i class="fa-regular fa-clock"></i> ${dateStr}</span>
+                            </div>
+                        </div>
+                        ${canDelete ? `<button class="btn-delete text-slate-400 hover:text-red-500 p-1 text-sm transition" data-id="${item.id}"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                    </div>
+                    <p class="text-slate-600 text-sm whitespace-pre-wrap pt-1">${item.content}</p>
+                `;
+
+                noticeList.appendChild(card);
+            });
+
+            document.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    if (confirm('정말 이 공지글을 삭제하시겠습니까?')) {
+                        await deleteDoc(doc(db, 'notices'), id);
+                    }
+                });
+            });
+        }
+    </script>
+</body>
+</html>

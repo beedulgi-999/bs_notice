@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>부설고 알리미 v2.2</title>
+    <title>부설고 알리미 v2.3</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -21,7 +21,7 @@
     <header class="bg-indigo-600 text-white shadow-md sticky top-0 z-40">
         <div class="max-w-3xl mx-auto px-4 py-3 flex justify-between items-center">
             <h1 class="text-xl font-bold flex items-center gap-2">
-                <i class="fa-solid fa-bullhorn"></i> 부설고 알리미 <span class="text-xs font-normal bg-indigo-500 px-2 py-0.5 rounded">v2.2</span>
+                <i class="fa-solid fa-bullhorn"></i> 부설고 알리미 <span class="text-xs font-normal bg-indigo-500 px-2 py-0.5 rounded">v2.3</span>
             </h1>
             <div id="auth-section" class="flex items-center gap-2"></div>
         </div>
@@ -123,7 +123,7 @@
     <!-- Firebase SDK 및 스크립트 -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getAuth, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAuth, setPersistence, browserLocalPersistence, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -142,6 +142,9 @@
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ hd: 'buseol.kr', prompt: 'select_account' });
 
+        // 브라우저 로컬 저장소에 로그인 상태 강제 유지
+        setPersistence(auth, browserLocalPersistence).catch(console.error);
+
         let currentUser = null;
         let isStaff = false;
         let allNotices = [];
@@ -159,29 +162,37 @@
         const btnLoginText = document.getElementById('btn-login-text');
         const statusMsg = document.getElementById('login-status-msg');
 
-        // 리디렉션 로그인 완료 후 돌아왔을 때 결과 확인
+        // 리디렉션 복귀 결과 확인
         getRedirectResult(auth)
             .then((result) => {
                 if (result && result.user) {
-                    statusMsg.textContent = "로그인 확인 중...";
+                    statusMsg.textContent = "로그인 인증 완료! 화면을 불러오는 중...";
                 }
             })
             .catch((err) => {
                 console.error("Redirect Error:", err);
-                statusMsg.textContent = "로그인 오류 (" + err.code + "): " + err.message;
+                statusMsg.textContent = "인증 오류 (" + err.code + ")";
             });
 
-        // 팝업 없이 현재 창에서 바로 구글 로그인 페이지로 이동 (signInWithRedirect)
+        // 모바일/일반 환경은 팝업(쿠키 차단 우회), 팝업 차단 시 리디렉션 자동 전환
         btnLogin.addEventListener('click', async () => {
             btnLogin.disabled = true;
-            btnLoginText.textContent = "구글 로그인 페이지로 이동 중...";
-            statusMsg.textContent = "잠시만 기다려 주세요...";
+            btnLoginText.textContent = "구글 로그인 연결 중...";
+            statusMsg.textContent = "계정 선택 창을 불러오고 있습니다...";
 
             try {
-                await signInWithRedirect(auth, provider);
+                await signInWithPopup(auth, provider);
             } catch (err) {
                 console.error("Login Error:", err);
-                statusMsg.textContent = "에러 코드: " + err.code + " - " + err.message;
+                if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+                    statusMsg.textContent = "전체 화면 로그인으로 이동합니다...";
+                    await signInWithRedirect(auth, provider);
+                } else if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
+                    statusMsg.textContent = "창이 닫혔습니다. 다시 눌러주세요.";
+                } else {
+                    statusMsg.textContent = "에러 (" + err.code + "): " + err.message;
+                }
+            } finally {
                 btnLogin.disabled = false;
                 btnLoginText.textContent = "Google 계정으로 로그인";
             }

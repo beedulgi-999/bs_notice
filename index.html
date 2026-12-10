@@ -405,13 +405,31 @@
 
             document.querySelectorAll('.btn-delete').forEach(btn => {
                 btn.addEventListener('click', async (e) => {
-                    const id = e.currentTarget.dataset.id;
-                    if (confirm('정말 이 공지글을 삭제하시겠습니까?')) {
-                        await deleteDoc(doc(db, 'notices'), id);
+                    const targetBtn = e.currentTarget;
+                    const id = targetBtn.dataset.id;
+
+                    // 1단계: 브라우저 confirm() 대신 버튼 자체가 '정말 삭제?'로 바뀜
+                    if (!targetBtn.dataset.confirmed) {
+                        targetBtn.dataset.confirmed = 'true';
+                        targetBtn.innerHTML = '<span class="text-xs font-bold text-red-600 bg-red-100 px-2 py-1 rounded">정말 삭제?</span>';
+                        setTimeout(() => {
+                            if (targetBtn) {
+                                delete targetBtn.dataset.confirmed;
+                                targetBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+                            }
+                        }, 3000); // 3초 안에 다시 안 누르면 원래대로 복구
+                        return;
+                    }
+
+                    // 2단계: 한 번 더 클릭 시 즉시 삭제 실행
+                    targetBtn.disabled = true;
+                    targetBtn.innerHTML = '<span class="text-xs text-slate-400">삭제 중...</span>';
+                    try {
+                        await deleteDoc(doc(db, 'notices', id));
+                    } catch (err) {
+                        alert('삭제 실패: ' + err.message);
+                        targetBtn.disabled = false;
+                        targetBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
                     }
                 });
             });
-        }
-    </script>
-</body>
-</html>
